@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modul Elektronik Interaktif - Transformasi Geometri</title>
+    <style>
+        :root {
+            --primary-dark: #720000;
+            --primary-color: #000000;
+            --primary-light: #ff3636;
+            --accent-color: #4a0202;
+            --accent-light: #e6fffa;
+            --success-color: #2f855a;
+            --success-light: #c6f6d5;
+            --danger-color: #c53030;
+            --danger-light: #fed7d7;
+            --text-main: #000000;
+            --text-muted: #000000;
+            --bg-page: #ffffff;
+            --bg-card: #48B3AF;
+            --border-color: #A7E399;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background-image: url('https://i.pinimg.com/1200x/a6/bd/4d/a6bd4db7ee7053689bd971b36cbcd1ef.jpg');
+            background-size: cover;       
+            background-position: center;  
+            background-repeat: no-repeat; 
+            color: var(--text-main);
+            line-height: 1.6;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* --- ELEMEN DOODLE LATAR BELAKANG --- */
+        .bg-doodle {
+            position: fixed;
+            z-index: 1;
+            opacity: 0.15; 
+            font-weight: bold;
+            font-family: 'Comic Sans MS', cursive, sans-serif;
+            pointer-events: none; 
+            color: var(--primary-color);
+            transition: transform 0.3s ease;
+        }
+
+        /* Mengatur posisi doodle di kiri dan kanan */
+        .doodle-left-1 { top: 15%; left: 3%; font-size: 4rem; transform: rotate(-15deg); }
+        .doodle-left-2 { top: 45%; left: 4%; font-size: 1.5rem; transform: rotate(10deg); color: var(--accent-color); }
+        .doodle-left-3 { bottom: 15%; left: 2%; font-size: 3.5rem; transform: rotate(-5deg); }
+        
+        .doodle-right-1 { top: 18%; right: 4%; font-size: 3.5rem; transform: rotate(20deg); }
+        .doodle-right-2 { top: 50%; right: 3%; font-size: 1.4rem; transform: rotate(-10deg); color: var(--accent-color); }
+        .doodle-right-3 { bottom: 18%; right: 4%; font-size: 4rem; transform: rotate(15deg); }
+
+        /* Animasi melayang halus untuk doodle */
+        @keyframes floatEffect {
+            0% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-10px) rotate(3deg); }
+            100% { transform: translateY(0px) rotate(0deg); }
+        }
+        .bg-doodle {
+            animation: floatEffect 6s ease-in-out infinite;
+        }
+        .doodle-left-2, .doodle-right-2 { animation-delay: -2s; animation-duration: 5s; }
+        .doodle-left-3, .doodle-right-1 { animation-delay: -4s; animation-duration: 7s; }
+
+        /* Sembunyikan doodle di layar kecil agar tidak berantakan */
+        @media(max-width: 1100px) {
+            .bg-doodle { display: none !important; }
+        }
+
+        /* Indikator Progres Atas */
+        .progress-container {
+            width: 100%;
+            height: 5px;
+            background-color: var(--border-color);
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 100;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-color), var(--primary-color));
+            width: 8.33%; 
+            transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* Navbar Atas */
+        .module-header {
+            backdrop-filter: blur(10px);               
+            -webkit-backdrop-filter: blur(10px);
+            padding: 12px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+            z-index: 10;
+        }
+
+        .module-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--primary-dark);
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        .quick-nav select {
+            padding: 6px 12px;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+            background-color: var(--bg-page);
+            font-size: 13px;
+            color: var(--text-main);
+            cursor: pointer;
+            outline: none;
+        }
+
+        /* Viewport Slide Konten */
+        .module-viewport {
+            flex: 1;
+            position: relative;
+            max-width: 960px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow-y: auto;
+            z-index: 5; /* Di atas doodle */
+        }
+
+        /* Struktur Slide Card */
+        .slide {
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            width: 100%;
+            max-height: 100%;
+            min-height: 500px;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05);
+            padding: 40px;
+            display: none; 
+            flex-direction: column;
+            animation: fadeIn 0.4s ease-in-out;
+            overflow-y: auto;
+        }
+
+        .slide.active {
+            display: flex;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        h1, h2, h3 {
+            color: var(--primary-dark);
+            margin-bottom: 16px;
+        }
+
+        p {
+            margin-bottom: 16px;
+            text-align: justify;
+        }
+
+        .accent-bar {
+            width: 60px;
+            height: 4px;
+            background-color: var(--accent-color);
+            margin-bottom: 24px;
+            border-radius: 2px;
+        }
+
+        /* SLIDE BAGIAN AWAL */
+        .cover-slide {
+            display: flex;
+            flex-direction: column;
+            justify-content: center; 
+            align-items: center;     
+            text-align: center;
+            background: transparent !important;
+            flex: 1;                 
+            width: 100%;
+        }
+
+        .cover-badge {
+            background-color: var(--accent-light);
+            color: var(--accent-color);
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 13px;
+            margin-bottom: 20px;
+            display: inline-block;
+        }
+
+        .cover-title {
+            font-size: 36px;
+            line-height: 1.2;
+            color: var(--primary-dark);
+            margin-bottom: 12px;
+        }
+
+        .cover-subtitle {
+            font-size: 18px;
+            color: var(--text-muted);
+            margin-bottom: 40px;
+        }
+
+        /* Slide 3: Daftar Isi Grid */
+        .toc-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-top: 10px;
+        }
+
+        .toc-item {
+            background-color: var(--bg-page);
+            padding: 14px 18px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 14px;
+            color: var(--primary-color);
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+        }
+
+        .toc-item:hover {
+            background-color: var(--primary-light);
+            border-color: var(--primary-color);
+            transform: translateX(4px);
+        }
+
+        .toc-num {
+            background-color: var(--primary-color);
+            color: rgb(255, 255, 255);
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            margin-right: 12px;
+        }
+
+        /* Box Informasi Khusus */
+        .callout-box {
+            background-color: rgba(255, 255, 255, 0.4);
+            border-left: 4px solid var(--primary-color);
+            padding: 16px;
+            border-radius: 0 8px 8px 0;
+            margin: 20px 0;
+        }
+
+        .callout-box.accent {
+            background-color: rgba(255, 255, 255, 0.4);
+            background-color: rgba(255, 255, 255, 0.4);
+        }
+
+        .competency-card, .objective-card {
+            background-color: rgba(255, 255, 255, 0.4);
+            border: 1px solid var(--border-color);
+            padding: 16px;
+            border-radius: 8px;
+            margin-bottom: 12px;
+        }
+
+        .card-title {
+            font-weight: 700;
+            color: var(--primary-dark);
+            margin-bottom: 6px;
+        }
+
+        /* SLIDE BAGIAN ISI (INTERAKTIF) */
+        .options-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin: 20px 0;
+        }
+
+        .option-card {
+            background-color: rgba(255, 255, 255, 0.4);
+            border: 1px solid var(--border-color);
+            padding: 14px 18px;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            transition: all 0.2s;
+        }
+
+        .option-card:hover {
+            background-color: #edf2f7;
+        }
+
+        .option-card input[type="radio"] {
+            margin-right: 14px;
+            width: 18px;
+            height: 18px;
+        }
+
+        .option-card.correct {
+            background-color: var(--success-light) !important;
+            border-color: var(--success-color) !important;
+            color: var(--success-color);
+            font-weight: 600;
+        }
+
+        .option-card.incorrect {
+            background-color: var(--danger-light) !important;
+            border-color: var(--danger-color) !important;
+            color: var(--danger-color);
+        }
+
+        .quiz-feedback {
+            padding: 14px;
+            border-radius: 8px;
+            margin-top: 14px;
+            font-weight: 600;
+            display: none;
+        }
+
+        .btn {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .materi-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            font-size: 15px;
+            background-color: rgba(255, 255, 255, 0.3); 
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.4);
+        }
+
+        .materi-table th {
+            background-color: rgba(110, 2, 2, 0.85); 
+            color: #000000;
+            text-align: left;
+            padding: 12px 16px;
+            font-weight: 600;
+        }
+
+        .materi-table td {
+            padding: 12px 16px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+            color: #000000; 
+        }
+
+        .materi-table tr:nth-child(even) {
+            background-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .table-container {
+            overflow-x: auto;
+            width: 100%;
+            margin-bottom: 20px;
+        }
+
+        .chart-mockup {
+            background-color: rgba(255, 255, 255, 0.4);
+            border: 1px solid var(--border-color);
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+        .chart-bar-row { display: flex; align-items: center; margin-bottom: 10px; }
+        .chart-label { width: 80px; font-size: 12px; font-weight: 600; }
+        .chart-bar-container { flex: 1; background-color: #e2e8f0; height: 16px; border-radius: 8px; overflow: hidden; margin: 0 12px; }
+        .chart-bar-fill { height: 100%; background-color: var(--accent-color); border-radius: 8px; }
+        .chart-val { font-size: 12px; font-weight: 600; width: 50px; }
+
+        /* SLIDE BAGIAN AKHIR */
+        .summary-list { list-style: none; }
+        .summary-list li { position: relative; padding-left: 26px; margin-bottom: 12px; }
+        .summary-list li::before { content: "✓"; position: absolute; left: 0; color: var(--accent-color); font-weight: bold; }
+
+        /* Navigasi Panel Bawah */
+        .module-footer {
+            backdrop-filter: blur(10px);               
+            -webkit-backdrop-filter: blur(10px);
+            border-top: 1px solid var(--border-color);
+            padding: 16px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 10;
+        }
+
+        .nav-btn {
+            background-color: var(--bg-page);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 10px 22px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .nav-btn:hover:not(:disabled) {
+            background-color: var(--primary-light);
+            border-color: var(--primary-color);
+            color: var(--primary-color);
+        }
+
+        .nav-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .slide-indicator {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        @media(max-width: 768px) {
+            .toc-grid { grid-template-columns: 1fr; }
+            .slide { padding: 24px; }
+            .cover-title { font-size: 28px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- LIST ELEMENT DOODLE DI LUAR MODUL -->
+    <div class="bg-doodle doodle-left-1">✏️</div>
+    <div class="bg-doodle doodle-left-2">F = G.(m1.m2)/r²</div>
+    <div class="bg-doodle doodle-left-3">🎓</div>
+    
+    <div class="bg-doodle doodle-right-1">✖️</div>
+    <div class="bg-doodle doodle-right-2">g = 9.8 m/s²</div>
+    <div class="bg-doodle doodle-right-3">🟰</div>
+
+    <div class="progress-container">
+        <div class="progress-bar" id="progressBar"></div>
+    </div>
+
+    <header class="module-header">
+        <div class="module-title">E-Modul Interaktif Matematika</div>
+        <div class="quick-nav">
+            <select id="slideDropdown" onchange="jumpToSlide(this.value)">
+                <option value="1">1. Halaman Sampul Depan</option>
+                <option value="2">2. Kata Pengantar </option>
+                <option value="3">3. Daftar Isi </option>
+                <option value="4">4. Capaian Pembelajaran</option>
+                <option value="5">5. Tujuan Pembelajaran</option>
+                <option value="6">6. Pendahuluan</option>
+                <option value="7">7. Materi: Refleksi</option>
+                <option value="8">8. Materi: Translasi</option>
+                <option value="9">9. Materi: Rotasi</option>
+                <option value="10">10. Materi: Dilatasi</option>
+                <option value="11">11. Latihan Soal Interaktif</option>
+                <option value="12">12. Rangkuman Pembelajaran</option>
+                <option value="13">13. Evaluasi Akhir Modul</option>
+                <option value="14">14. Daftar Pustaka & Penutup</option>
+            </select>
+        </div>
+    </header>
+
+    <main class="module-viewport">
+
+        <section class="slide active" id="slide-1">
+            <div class="cover-slide">
+                <span class="cover-badge">Modul Digital Interaktif</span>
+                <h1 class="cover-title">TRANSFORMASI GEOMETERI</h1>
+                <p class="cover-subtitle">Matematika Kelas XI SMK</p>
+                <div class="accent-bar" style="margin: 0 auto 30px auto;"></div>
+                <button class="btn" style="padding: 12px 30px;" onclick="nextSlide()">Mulai Membaca &rarr;</button>
+            </div>
+        </section>
+
+        <section class="slide" id="slide-2">
+            <h2>KATA PENGANTAR</h2>
+            <div class="accent-bar"></div>
+            <p><strong>Puji syukur penulis panjatkan ke hadirat Tuhan Yang Maha Esa sehingga E-Modul Interaktif Matematika dengan Materi Transformasi Geometri ini dapat diselesaikan dengan baik untuk mendukung pembelajaran mandiri siswa secara digital.</strong></p>
+            <div class="callout-box">
+                <strong>💡 Petunjuk Penggunaan Modul:</strong>
+                <ul style="margin-left: 20px; margin-top: 8px;">
+                    <li>Gunakan tombol <strong>Sebelumnya</strong> dan <strong>Selanjutnya</strong> di bagian bawah atau gunakan tombol <strong>Panah Kiri/Kanan</strong> pada keyboard Anda.</li>
+                    <li>Selesaikan kuis interaktif di tengah materi untuk menguji pemahaman Anda secara langsung.</li>
+                </ul>
+            </div>
+        </section>
+
+        <section class="slide" id="slide-3">
+            <h2>DAFTAR ISI MODUL</h2>
+            <div class="accent-bar"></div>
+            <p>Silakan klik pada bab di bawah ini untuk berpindah halaman secara instan:</p>
+            <div class="toc-grid">
+                <div class="toc-item" onclick="jumpToSlide(1)"><span class="toc-num">01</span> Sampul Depan</div>
+                <div class="toc-item" onclick="jumpToSlide(2)"><span class="toc-num">02</span> Kata Pengantar</div>
+                <div class="toc-item" onclick="jumpToSlide(3)"><span class="toc-num">03</span> Daftar Isi</div>
+                <div class="toc-item" onclick="jumpToSlide(4)"><span class="toc-num">04</span> Capaian Pembelajaran</div>
+                <div class="toc-item" onclick="jumpToSlide(5)"><span class="toc-num">05</span> Tujuan Pembelajaran</div>
+                <div class="toc-item" onclick="jumpToSlide(6)"><span class="toc-num">06</span> Pendahuluan</div>
+                <div class="toc-item" onclick="jumpToSlide(7)"><span class="toc-num">07</span> Materi: Refleksi</div>
+                <div class="toc-item" onclick="jumpToSlide(8)"><span class="toc-num">08</span> Materi: Translasi</div>
+                <div class="toc-item" onclick="jumpToSlide(9)"><span class="toc-num">09</span> Materi: Rotasi</div>
+                <div class="toc-item" onclick="jumpToSlide(10)"><span class="toc-num">10</span> Materi: Dilatasi</div>
+                <div class="toc-item" onclick="jumpToSlide(11)"><span class="toc-num">11</span> Latihan Soal Interaktif</div>
+                <div class="toc-item" onclick="jumpToSlide(12)"><span class="toc-num">12</span> Rangkuman</div>
+                <div class="toc-item" onclick="jumpToSlide(13)"><span class="toc-num">13</span> Evaluasi Akhir</div>
+                <div class="toc-item" onclick="jumpToSlide(14)"><span class="toc-num">14</span> Daftar Pustaka</div>
+            </div>
+        </section>
+
+        <section class="slide" id="slide-4">
+            <h2>CAPAIAN PEMBELAJARAN</h2>
+            <div class="accent-bar"></div>
+            <div class="competency-card">
+                <div class="card-title">✨ CP Elemen Geometri</div>
+                <p>Peserta didik dapat melakukan transformasi tunggal (refleksi, translasi, rotasi, dan dilatasi) titik, garis, dan bangun datar pada bidang koordinat Kartesius dan menggunakannya untuk menyelesaikan masalah.</p>
+            </div>
+        </section>
+
+        <section class="slide" id="slide-5">
+            <h2>TUJUAN & RUANG LINGKUP</h2>
+            <div class="accent-bar"></div>
+            <div class="objective-card">
+                <div class="card-title">🎯 Tujuan Pembelajaran</div>
+                <ol style="margin-left: 20px;">
+                    <li>Peserta didik dapat melakukan transformasi tunggal (refleksi, translasi, rotasi, dan dilatasi) pada titik, garis, dan bangun datar di bidang koordinat Kartesius secara akurat.</li>
+                    <li>Peserta didik dapat menggunakan konsep transformasi tunggal untuk menyelesaikan berbagai permasalahan matematis maupun masalah kontekstual dalam kehidupan sehari-hari.</li>
+                </ol>
+            </div>
+            <div class="objective-card">
+                <div class="card-title">🌐 Ruang Lingkup</div>
+                <p>Fokus modul ini mencakup jenis-jenis transformasi tunggal, objek geometri pada koordinat kartesius, penerapan transformasi</p>
+            </div>
+        </section>
+
+        <section class="slide" id="slide-6">
+            <h2>PENDAHULUAN</h2>
+            <div class="accent-bar"></div>
+            <p>Transformasi geometri adalah proses perubahan posisi (geser, putar, cermin) atau ukuran suatu objek (titik, garis, atau bidang) pada koordinat kartesius. Terdapat empat jenis utama: translasi (pergeseran), refleksi (pencerminan), rotasi (perputaran), dan dilatasi</p>
+            <div class="callout-box accent">
+                <strong>Catatan:</strong> Transformasi Kaku (Rigid Transformation): Refleksi, Translasi, dan Rotasi disebut transformasi kaku karena tetap mempertahankan ukuran dan bentuk asli objek (Isometri).
+            </div>
+            <div class="callout-box accent">
+                <strong>Catatan:</strong> Koordinat Kartesius: Semua perubahan posisi titik (x,y) dalam transformasi dapat dinyatakan melalui rumus atau matriks transformasi tertentu.
+            </div>
+        </section>
+
+        <section class="slide" id="slide-7">
+            <h2>Materi: Refleksi</h2>
+            <div class="accent-bar"></div>
+            <p>Refleksi adalah jenis transformasi geometri yang memindahkan setiap titik pada suatu bidang dengan menggunakan sifat bayangan cermin dari titik-titik yang hendak dipindahkan. Dalam proses ini, objek "dibalik" terhadap suatu garis yang disebut sumbu cermin atau sumbu simetri
+               sehingga jarak setiap titik pada objek asli ke cermin sama dengan jarak bayangannya ke cermin tersebut. 
+               Misalkan titik asal adalah A(x,y), maka koordinat bayangannya A'(x',y') adalah:</p>
+            <div class="table-container">
+                <table class="materi-table">
+                    <thead>
+                        <tr>
+                            <th>Sumbu Cermin</th>
+                            <th>Rumus Bayangan (x', y')</th>
+                            <th>Keterangan</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Sumbu-x</strong></td>
+                            <td>(x, -y)</td>
+                            <td>Nilai x tetap, nilai y berubah tanda.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Sumbu-y</strong></td>
+                            <td>(-x, y)</td>
+                            <td>Nilai y tetap, nilai x berubah tanda.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Titik Asal (0, 0)</strong></td>
+                            <td>(-x, -y)</td>
+                            <td>Kedua nilai berubah tanda.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Garis y = x</strong></td>
+                            <td>(y, x)</td>
+                            <td>Nilai x dan y bertukar posisi.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Garis y = -x</strong></td>
+                            <td>(-y, -x)</td>
+                            <td>Bertukar posisi dan keduanya berubah tanda.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Garis x = h</strong></td>
+                            <td>(2h - x, y)</td>
+                            <td>h adalah konstanta garis vertikal.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Garis y = k</strong></td>
+                            <td>(x, 2k - y)</td>
+                            <td>k adalah konstanta garis horizontal.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="slide" id="slide-8">
+            <h2>Materi: Translasi</h2>
+            <div class="accent-bar"></div>
+            <p>Translasi adalah transformasi yang memindahkan setiap titik pada bidang dengan jarak dan arah yang tertentu. 
+               Secara matematis, translasi menggeser seluruh bagian objek secara sejajar tanpa mengubah bentuk, ukuran, maupun orientasi objek.
+               Pergeseran ini biasanya dinyatakan dalam bentuk vektor atau pasangan bilangan (a,b), dimana a adalah pergeseran horizontal dan 
+               b adalah pergeseran vertikal. </p>
+            <p>
+                Jika titik \(A(x, y)\) digeser oleh vektor translasi 
+                \(T = \begin{pmatrix} a \\ b \end{pmatrix}\):
+            </p>
+            <blockquote>
+                <p>Rumus: \(A'(x + a, y + b)\)</p>
+            </blockquote>
+            <p><strong>Keterangan:</strong></p>
+            <ul>
+                <li><em>a</em>: Jarak pergeseran horizontal (ke kanan jika positif, ke kiri jika negatif).</li>
+                <li><em>b</em>: Jarak pergeseran vertikal (ke atas jika positif, ke bawah jika negatif).</li>
+            </ul>
+        </section>
+
+        <section class="slide" id="slide-9">
+            <h2>Materi: Rotasi</h2>
+            <div class="accent-bar"></div>
+            <p>Rotasi adalah transformasi yang memindahkan setiap titik pada bidang dengan cara memutar titik tersebut sejauh sudut tertentu terhadap suatu titik pusat tetap. 
+               Besarnya rotasi ditentukan oleh dua hal utama, yaitu titik pusat rotasi (bisa titik asal (0,0) atau titik tertentu (a,b)) dan besar sudut putar yang diukur dalam derajat. 
+               Arah putaran dianggap positif jika berlawanan arah jarum jam dan negatif jika searah jarum jam. </p>
+            <p>Rumus rotasi dengan pusat di titik asal \((0, 0)\):</p>
+            <div class="table-container">
+                <table class="materi-table">
+                    <thead>
+                        <tr>
+                            <th>Sudut Putar (\(\alpha\))</th>
+                            <th>Rumus Bayangan (\(x', y'\))</th>
+                            <th>Keterangan</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>90°</strong> (atau <strong>−270°</strong>)</td>
+                            <td>\((-y, x)\)</td>
+                            <td>Berlawanan arah jarum jam.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>180°</strong></td>
+                            <td>\((-x, -y)\)</td>
+                            <td>Sama dengan refleksi terhadap titik \((0, 0)\).</td>
+                        </tr>
+                        <tr>
+                            <td><strong>270°</strong> (atau <strong>−90°</strong>)</td>
+                            <td>\((y, -x)\)</td>
+                            <td>Searah jarum jam.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <p><strong>Keterangan:</strong></p>
+            <ul>
+                <li>Sudut <strong>positif (+)</strong>: Putaran berlawanan arah jarum jam.</li>
+                <li>Sudut <strong>negatif (-)</strong>: Putaran searah jarum jam.</li>
+            </ul>
+        </section>
+
+        <section class="slide" id="slide-10">
+            <h2>Materi: Dilatasi</h2>
+            <div class="accent-bar"></div>
+            <p>Dilatasi adalah transformasi yang mengubah ukuran suatu objek (memperbesar atau memperkecil) namun tetap mempertahankan bentuk aslinya. 
+               Transformasi ini ditentukan oleh sebuah titik pusat dilatasi dan sebuah faktor skala \(k\). 
+               Jika faktor skala lebih besar dari satu, objek akan diperbesar, sedangkan jika faktor skala berada di antara nol dan satu, objek akan diperkecil. 
+               Hasil dilatasi menghasilkan bangun yang sebangun dengan bangun aslinya. </p>
+            <p>Rumus dilatasi dengan pusat di titik asal \((0, 0)\) dan faktor skala \(k\):</p>
+            <blockquote>
+                <p>Rumus: \(A'(kx, ky)\)</p>
+            </blockquote>
+            <p><strong>Keterangan:</strong></p>
+            <ul>
+                <li>\(k\): Faktor skala atau pengali.</li>
+                    <ul>
+                        <li>Jika \(|k| > 1\): Objek diperbesar.</li>
+                        <li>Jika \(0 < |k| < 1\): Objek diperkecil.</li>
+                        <li>Jika \(k\) negatif: Bayangan terbalik dan berada di sisi berlawanan dari pusat.</li>
+                    </ul>
+                </li>
+            </ul>
+        </section>
+
+        <section class="slide" id="slide-11">
+            <h2>Latihan Soal Interaktif</h2>
+            <div class="quiz-box" id="soal-1" style="margin-bottom: 35px;">
+            <p><strong>Soal 1:</strong> Titik A(2,-3) direfleksikan terhadap sumbu-x, kemudian hasilnya dirotasikan sejauh 90&deg; dengan pusat (0,0). Koordinat bayangan akhir titik A adalah...</p>
+            <div class="options-list">
+                <!-- Parameter: (this, pilihan_user, id_kotak_soal, kunci_jawaban) -->
+                <div class="option-card" onclick="checkExerciseAnswer(this, 'A', 'soal-1', 'A')">
+                    <input type="radio" name="exercise_1" id="ex1-a">
+                    <label for="ex1-a">&nbsp;A. (-3,2)</label>
+                </div>
+                <div class="option-card" onclick="checkExerciseAnswer(this, 'B', 'soal-1', 'A')">
+                    <input type="radio" name="exercise_1" id="ex1-b">
+                    <label for="ex1-b">&nbsp;B. (3,2)</label>
+                </div>
+            </div>
+            <div id="exerciseFeedback1" class="quiz-feedback" style="display: none; padding: 10px; margin-top: 10px; border-radius: 5px;"></div>
+            </div>
+            <div class="quiz-box" id="soal-2" style="margin-bottom: 35px;">
+            
+                <p><strong>Soal 2:</strong> Sebuah persegi dengan luas 4 satuan luas didilatasi dengan faktor skala \(k = -3\). Luas bayangan persegi tersebut menjadi...</p>
+            <div class="options-list">
+                <div class="option-card" onclick="checkExerciseAnswer(this, 'A', 'soal-2', 'B')">
+                    <input type="radio" name="exercise_2" id="ex2-a">
+                    <label for="ex2-a">&nbsp;A. 12 satuan luas</label>
+                </div>
+                <div class="option-card" onclick="checkExerciseAnswer(this, 'B', 'soal-2', 'B')">
+                    <input type="radio" name="exercise_2" id="ex2-b">
+                    <label for="ex2-b">&nbsp;B. 36 satuan luas</label>
+                </div>
+            </div>
+            <div id="exerciseFeedback2" class="quiz-feedback" style="display: none; padding: 10px; margin-top: 10px; border-radius: 5px;"></div>
+            </div>
+            
+            <div class="quiz-box" id="soal-3" style="margin-bottom: 35px;">
+            <p><strong>Soal 3:</strong> Titik \(B(1, 5)\) ditranslasikan oleh \(T = \begin{pmatrix} a \\ b \end{pmatrix}\) sehingga menghasilkan bayangan \(B'(4, 2)\). Nilai dari \(a + b\) adalah...</p>
+            
+            <div class="options-list">
+                <div class="option-card" onclick="checkExerciseAnswer(this, 'A', 'soal-3', 'A')">
+                    <input type="radio" name="exercise_3" id="ex3-a">
+                    <label for="ex3-a">&nbsp;A. 0</label>
+                </div>
+                <div class="option-card" onclick="checkExerciseAnswer(this, 'B', 'soal-3', 'A')">
+                    <input type="radio" name="exercise_3" id="ex3-b">
+                    <label for="ex3-b">&nbsp;B. 6</label>
+                </div>
+            </div>
+            
+            <div id="exerciseFeedback3" class="quiz-feedback" style="display: none; padding: 10px; margin-top: 10px; border-radius: 5px;"></div>
+            </div>
+            
+            <div class="quiz-box" id="soal-4" style="margin-bottom: 35px;">
+
+            <p><strong>Soal 4:</strong> Manakah pernyataan yang benar mengenai titik \(C(-4, 2)\) jika direfleksikan terhadap garis \(y = -x\)?</p>
+            
+            <div class="options-list">
+                <div class="option-card" onclick="checkExerciseAnswer(this, 'A', 'soal-4', 'A')">
+                    <input type="radio" name="exercise_4" id="ex4-a">
+                    <label for="ex4-a">&nbsp;A. Bayangannya berada di titik \((-2, 4)\)</label>
+                </div>
+                <div class="option-card" onclick="checkExerciseAnswer(this, 'B', 'soal-4', 'A')">
+                    <input type="radio" name="exercise_4" id="ex4-b">
+                    <label for="ex4-b">&nbsp;B. Bayangannya berada di titik \((2, -4)\)</label>
+                </div>
+            </div>
+            
+            <div id="exerciseFeedback4" class="quiz-feedback" style="display: none; padding: 10px; margin-top: 10px; border-radius: 5px;"></div>
+            </div>
+            
+            <div class="quiz-box" id="soal-5" style="margin-bottom: 35px;">
+            <p><strong>Soal 5:</strong> Titik \(D(2, 1)\) dirotasikan sejauh \(180^\circ\) terhadap pusat \((0, 0)\), kemudian direfleksikan terhadap garis \(y = 3\). Koordinat bayangan akhirnya adalah...</p>
+            
+            <div class="options-list">
+                <div class="option-card" onclick="checkExerciseAnswer(this, 'A', 'soal-5', 'A')">
+                    <input type="radio" name="exercise_5" id="ex5-a">
+                    <label for="ex5-a">&nbsp;A. \((-2, 7)\)</label>
+                </div>
+                <div class="option-card" onclick="checkExerciseAnswer(this, 'B', 'soal-5', 'A')">
+                    <input type="radio" name="exercise_5" id="ex5-b">
+                    <label for="ex5-b">&nbsp;B. \((-2, 5)\)</label>
+                </div>
+            </div>
+            
+            <div id="exerciseFeedback5" class="quiz-feedback" style="display: none; padding: 10px; margin-top: 10px; border-radius: 5px;"></div>
+            </div>
+        </section>
+
+        <section class="slide" id="slide-12">
+            <h2>Rangkuman Materi</h2>
+            <div class="accent-bar"></div>
+            <ul class="summary-list">
+                <li>Transformasi Geometri adalah perubahan posisi, bentuk, atau ukuran suatu objek pada bidang koordinat. Terdiri dari:
+                    <li>(Pergeseran): Memindahkan objek ke arah dan jarak tertentu tanpa mengubah bentuk/ukuran.</li>
+                    <li>Refleksi (Pencerminan): Membalik objek terhadap sumbu cermin tertentu.</li>
+                    <li>(Perputaran): Memutar objek terhadap titik pusat dengan sudut tertentu.</li>
+                    <li>(Perkalian): Mengubah ukuran objek (perbesar/perkecil) berdasarkan faktor skala k.</li>
+                    <li>Isometri: Translasi, Refleksi, dan Rotasi menjaga ukuran tetap (kongruen).
+                    <li>Non-Isometri: Dilatasi mengubah ukuran tetapi menjaga bentuk tetap (sebangun).</li>
+                    <li>Arah Rotasi: Positif (+) berlawanan arah jarum jam; Negatif (-) searah jarum jam.</li>
+                    <li>Luas: Hanya Dilatasi yang mengubah luas objek dengan faktor \(k^2\).</li>
+            </ul>
+        </section>
+
+        <section class="slide" id="slide-13">
+            <h2>Evaluasi Akhir Modul</h2>
+            <div class="accent-bar"></div>
+            <p><strong>Kuis Evaluasi:</strong>Sebuah segitiga dengan titik sudut (1,1),(4,1), dan (1,5) 
+                diputar 180&deg; terhadap pusat (0,0), kemudian dilatasi dengan faktor skala \(k\) = 0,5. 
+                Luas bayangan akhir segitiga tersebut adalah...</p>
+            <div class="options-list">
+                <div class="option-card" onclick="checkEvaluationAnswer(this, 'A')">
+                    <input type="radio" name="evaluation" id="ev-a">
+                    <label for="ev-a">&nbsp;A. 6 Satuan Luas</label>
+                </div>
+                <div class="option-card" onclick="checkEvaluationAnswer(this, 'B')">
+                    <input type="radio" name="evaluation" id="ev-b">
+                    <label for="ev-b">&nbsp;B. 1,5 Satuan Luas</label>
+                </div>
+            </div>
+            <div id="evaluationFeedback" class="quiz-feedback"></div>
+        </section>
+
+        <section class="slide" id="slide-14">
+            <h2>Daftar Pustaka & Penutup</h2>
+            <div class="accent-bar"></div>
+            <p>Selamat! Anda telah menyelesaikan seluruh rangkaian e-modul interaktif ini.</p>
+            <p style="font-style: italic;">1. Kementerian Pendidikan, Kebudayaan, Riset, dan Teknologi. (2022). Matematika untuk SMP/MTs Kelas IX. Jakarta: Pusat Perbukuan. (Referensi utama untuk Capaian Pembelajaran transformasi geometri tingkat menengah).</p>
+            <p style="font-style: italic;">2. NCTM. (2000). Principles and Standards for School Mathematics. Reston, VA: National Council of Teachers of Mathematics.</p>
+        </section>
+    </main>
+
+    <footer class="module-footer">
+        <button class="nav-btn" id="prevBtn" onclick="prevSlide()" disabled>&larr; Sebelumnya</button>
+        <div class="slide-indicator" id="slideIndicator">Slide 1 dari 12</div>
+        <button class="nav-btn" id="nextBtn" onclick="nextSlide()">Selanjutnya &rarr;</button>
+    </footer>
+
+    <script>
+        let currentSlideIndex = 1;
+        const totalSlides = 14;
+
+        function updateModuleView() {
+            document.querySelectorAll('.slide').forEach(slide => slide.classList.remove('active'));
+            document.getElementById(`slide-${currentSlideIndex}`).classList.add('active');
+
+            document.getElementById('slideDropdown').value = currentSlideIndex;
+            document.getElementById('slideIndicator').innerText = `Slide ${currentSlideIndex} dari ${totalSlides}`;
+
+            document.getElementById('prevBtn').disabled = (currentSlideIndex === 1);
+            document.getElementById('nextBtn').disabled = (currentSlideIndex === totalSlides);
+
+            const barWidth = (currentSlideIndex / totalSlides) * 100;
+            document.getElementById('progressBar').style.width = `${barWidth}%`;
+        }
+
+        function nextSlide() { if (currentSlideIndex < totalSlides) { currentSlideIndex++; updateModuleView(); } }
+        function prevSlide() { if (currentSlideIndex > 1) { currentSlideIndex--; updateModuleView(); } }
+        function jumpToSlide(index) { currentSlideIndex = parseInt(index); updateModuleView(); }
+
+        // Navigasi Keyboard Arrow
+        document.addEventListener('keydown', function(event) {
+            if (event.key === 'ArrowRight') nextSlide();
+            else if (event.key === 'ArrowLeft') prevSlide();
+        });
+
+        // Logika Kuis Latihan Dinamis
+        function checkExerciseAnswer(element, selectedAnswer, quizBoxId, correctAnswer) {
+            const container = document.getElementById(quizBoxId);
+            const radioButton = element.querySelector('input[type="radio"]');
+            if (radioButton) radioButton.checked = true;
+            const feedbackNum = quizBoxId.split('-')[1]; 
+            const feedback = document.getElementById('exerciseFeedback' + feedbackNum);
+            container.querySelectorAll('.option-card').forEach(card => card.classList.remove('correct', 'incorrect'));
+
+            if (selectedAnswer === correctAnswer) {
+                element.classList.add('correct');
+                feedback.style.display = 'block';
+                feedback.style.backgroundColor = 'var(--success-light)';
+                feedback.style.color = 'var(--success-color)';
+                feedback.innerText = '🎉 Benar sekali!';
+            } else {
+                element.classList.add('incorrect');
+                feedback.style.display = 'block';
+                feedback.style.backgroundColor = 'var(--danger-light)';
+                feedback.style.color = 'var(--danger-color)';
+                feedback.innerText = '❌ Jawaban salah.';
+            }
+        }
+
+        // Logika Kuis Evaluasi
+        function checkEvaluationAnswer(element, selectedAnswer) {
+            const container = document.getElementById('slide-11');
+            const feedback = document.getElementById('evaluationFeedback');
+            container.querySelectorAll('.option-card').forEach(card => card.classList.remove('correct', 'incorrect'));
+            
+            if (selectedAnswer === 'B') {
+                element.classList.add('correct');
+                feedback.style.display = 'block';
+                feedback.style.backgroundColor = 'var(--success-light)';
+                feedback.style.color = 'var(--success-color)';
+                feedback.innerText = '🎉 Tepat!';
+            } else {
+                element.classList.add('incorrect');
+                feedback.style.display = 'block';
+                feedback.style.backgroundColor = 'var(--danger-light)';
+                feedback.style.color = 'var(--danger-color)';
+                feedback.innerText = '❌ Salah.';
+            }
+        }
+    </script>
+</body>
+</html>
